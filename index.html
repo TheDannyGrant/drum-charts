@@ -58,6 +58,7 @@ li.item.done{opacity:.45}
 .line .meta{font-size:13px;font-weight:400;text-align:right;white-space:nowrap}
 .line .meta .alt{display:block;opacity:.8}
 .hint{color:var(--muted);font-size:13px;margin-top:10px}
+.files{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
 
 /* Sheets (editor and colour theme) */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
@@ -289,8 +290,6 @@ function renderChart(){
       <button data-act="edit" class="primary">Edit this song</button>
       <button data-act="add">+ New song</button>
       <button data-act="theme">Colour theme</button>
-      <button data-act="export">Export</button>
-      <button data-act="import">Import</button>
       <span id="topstatus" class="status"></span>
     </div>
     <div class="songhead">
@@ -304,7 +303,11 @@ function renderChart(){
       <span class="chip">Time <b>${esc(s.ts)}</b></span>
     </div>
     ${s.notes ? `<div class="songnote">${esc(s.notes)}</div>` : ""}
-    <ol class="list">${items || '<li class="hint">No sections yet. Tap Edit this song to add them.</li>'}</ol>`;
+    <ol class="list">${items || '<li class="hint">No sections yet. Tap Edit this song to add them.</li>'}</ol>
+    <div class="files">
+      <button data-act="export">Export setlist</button>
+      <button data-act="import">Import setlist</button>
+    </div>`;
   markSection(false);
 }
 function markSection(scroll){
