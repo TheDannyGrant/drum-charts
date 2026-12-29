@@ -3,17 +3,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Drum Charts">
-<meta name="theme-color" content="#e5e5ea">
+<meta name="theme-color" content="#0f1116">
 <link rel="manifest" href="manifest.json">
 <title>Drum Charts</title>
 <style>
 :root{--bg:#0f1116;--card:#1a1d25;--line:#2a2f3b;--text:#f2f3f5;--muted:#9aa1ad;--accent:#e53935;--hit:#3a1212;--down:#5c1a1a}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overscroll-behavior:none;background:var(--bg)}
-/* Solid strip behind the status bar, so iOS has no translucent area to blur */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:20;pointer-events:none}
+html,body{margin:0;height:100%;overscroll-behavior:none}
 body{background:var(--bg);color:var(--text);font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer;white-space:nowrap}
 button:active{transform:scale(.97)}
@@ -516,7 +514,7 @@ const PRESETS=[
 ];
 function makeCustom(stops,bg,accent){return fillTheme({id:"custom",name:"Custom",jp:"",stops,bg,accent,card:mix(bg,"#ffffff",.06),hit:mix(bg,accent,.25),down:mix(bg,accent,.4)});}
 function withColours(t,changes){const n=Object.assign({},t,changes,{id:"custom",name:"Custom"});n.card=mix(n.bg,"#ffffff",.06);n.hit=mix(n.bg,n.accent,.25);n.down=mix(n.bg,n.accent,.4);return n;}
-function previewTheme(t){const r=document.documentElement.style;r.setProperty("--bg",t.bg);r.setProperty("--card",t.card);r.setProperty("--accent",t.accent);r.setProperty("--hit",t.hit);r.setProperty("--down",t.down);}
+function previewTheme(t){const r=document.documentElement.style;r.setProperty("--bg",t.bg);r.setProperty("--card",t.card);r.setProperty("--accent",t.accent);r.setProperty("--hit",t.hit);r.setProperty("--down",t.down);document.querySelector('meta[name="theme-color"]').content=t.bg;}
 function setTheme(t,recolour){
   const oldP=PALETTE, newP=t.sections.map((c,i)=>[c,t.names[i]]);
   if(recolour) SETLIST.songs.forEach(s=>s.sections.forEach(x=>{const i=oldP.findIndex(([c])=>c===x.color); if(i>=0) x.color=newP[i][0];}));
