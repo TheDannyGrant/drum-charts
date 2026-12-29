@@ -620,7 +620,6 @@ document.addEventListener("touchend", e => {
 }, {passive: true});
 
 // ---------- Start ----------
-SETLIST.songs.forEach(s => s.sections.forEach(x => { if(!PALETTE.some(([c]) => c === x.color)) x.color = PALETTE[0][0]; }));
 setTheme(SETLIST.theme || PRESETS[0], false);
 showSong(0);
 </script>
