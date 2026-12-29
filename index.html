@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Drum Charts">
-<meta name="theme-color" content="#0f1116">
+<meta name="theme-color" content="#e5e5ea">
 <link rel="manifest" href="manifest.json">
 <title>Drum Charts</title>
 <style>
@@ -516,7 +516,7 @@ const PRESETS=[
 ];
 function makeCustom(stops,bg,accent){return fillTheme({id:"custom",name:"Custom",jp:"",stops,bg,accent,card:mix(bg,"#ffffff",.06),hit:mix(bg,accent,.25),down:mix(bg,accent,.4)});}
 function withColours(t,changes){const n=Object.assign({},t,changes,{id:"custom",name:"Custom"});n.card=mix(n.bg,"#ffffff",.06);n.hit=mix(n.bg,n.accent,.25);n.down=mix(n.bg,n.accent,.4);return n;}
-function previewTheme(t){const r=document.documentElement.style;r.setProperty("--bg",t.bg);r.setProperty("--card",t.card);r.setProperty("--accent",t.accent);r.setProperty("--hit",t.hit);r.setProperty("--down",t.down);document.querySelector('meta[name="theme-color"]').content=t.bg;}
+function previewTheme(t){const r=document.documentElement.style;r.setProperty("--bg",t.bg);r.setProperty("--card",t.card);r.setProperty("--accent",t.accent);r.setProperty("--hit",t.hit);r.setProperty("--down",t.down);}
 function setTheme(t,recolour){
   const oldP=PALETTE, newP=t.sections.map((c,i)=>[c,t.names[i]]);
   if(recolour) SETLIST.songs.forEach(s=>s.sections.forEach(x=>{const i=oldP.findIndex(([c])=>c===x.color); if(i>=0) x.color=newP[i][0];}));
