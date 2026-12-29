@@ -232,9 +232,12 @@ function runBeats(){
   metroOn = true;
   $("metro").textContent = "Metronome on";
   $("metro").classList.add("primary");
-  const t0 = performance.now();
+  let t0 = performance.now();
   let k = 0;
   const step = () => {
+    // If the app was paused (screen off, backgrounded), skip the missed beats instead of flashing through them.
+    const now = performance.now();
+    if(now - (t0 + k * ms) > ms) t0 = now - k * ms;
     flash(k % n);
     k++;
     timer = setTimeout(step, Math.max(0, t0 + k * ms - performance.now()));
