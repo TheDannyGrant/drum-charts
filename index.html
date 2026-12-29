@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drum Charts">
+<meta name="theme-color" content="#0f1116">
+<link rel="manifest" href="manifest.json">
+<title>Drum Charts</title>
+<style>
+:root{--bg:#0f1116;--card:#1a1d25;--line:#2a2f3b;--text:#f2f3f5;--muted:#9aa1ad;--accent:#e53935;--hit:#3a1212;--down:#5c1a1a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--text);font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer;white-space:nowrap}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.danger{color:#ff8a7a}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 9px}
+textarea{min-height:44px;resize:vertical}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+
+/* Beat bar (pinned) */
+#pulse{flex:0 0 auto;background:var(--card);transition:background-color .35s ease-out;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:10px}
+#pulse.hit{transition:none;background:var(--hit)}
+#pulse.down{transition:none;background:var(--down)}
+#beatno{font-size:40px;font-weight:700;line-height:1;min-width:1.1em;text-align:center;font-variant-numeric:tabular-nums}
+#pinfo{flex:1;min-width:0}
+#tempo{font-size:17px;font-weight:700}
+#tempo small{font-size:13px;color:var(--muted);font-weight:400}
+#beats{display:flex;gap:4px;margin-top:4px}
+#beats i{flex:1;height:8px;border-radius:4px;background:var(--line);max-width:40px}
+#beats i.on{background:var(--accent)}
+#beats i.down.on{background:#fff}
+
+/* Chart */
+#chart{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 16px}
+#chartin{max-width:760px;margin:0 auto}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.status{font-size:13px;color:var(--muted);width:100%}
+.songhead .pos{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.songhead h2{margin:0;font-size:22px;line-height:1.15;font-weight:700}
+.songhead .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px;color:var(--muted)}
+.chip b{color:var(--text);font-weight:700}
+.songnote{font-size:15px;color:#cfd3da;background:var(--card);border-left:3px solid var(--accent);padding:6px 9px;border-radius:6px;margin-bottom:10px;white-space:pre-wrap}
+ol.list{list-style:none;margin:0;padding:0}
+li.item{margin-bottom:10px;border-radius:10px}
+li.item.now{outline:2px solid #fff;outline-offset:2px}
+li.item.done{opacity:.45}
+.cue{font-size:15px;color:#cfd3da;padding:0 2px 4px;white-space:pre-wrap}
+.cue.lyr{font-style:italic;color:var(--muted)}
+.line{display:flex;align-items:center;gap:10px;border-radius:9px;padding:9px 11px;color:#0b0d12;cursor:pointer}
+.line .n{font-weight:700;font-size:13px;min-width:1.6em;opacity:.7}
+.line .name{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .meta{font-size:13px;font-weight:400;text-align:right;white-space:nowrap}
+.line .meta .alt{display:block;opacity:.8}
+.hint{color:var(--muted);font-size:13px;margin-top:10px}
+
+/* Sheets (editor and colour theme) */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+.sheet.open{display:flex}
+.sheethead{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sheethead h3{margin:0;flex:1;font-size:17px;text-align:center}
+.sheetbody{flex:1;overflow-y:auto;padding:12px;max-width:760px;width:100%;margin:0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sec-title{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
+.srow{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:10px}
+.srow .top{display:flex;gap:6px;align-items:flex-end}
+.srow .top .name{flex:1;min-width:0}
+.srow .top .bars{width:76px}
+.srow .mini{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+.row-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.err{color:#ff8a7a;font-size:13px;min-height:18px;margin-top:10px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preset{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left}
+.preset.on{border-color:var(--accent)}
+.strip{height:28px;border-radius:6px;margin-bottom:8px}
+.pname{font-weight:700}
+.pjp{font-size:12px;color:var(--muted)}
+input[type=color]{height:42px;padding:4px;cursor:pointer}
+.sws{display:flex;gap:6px;margin-top:8px}
+.sws i{flex:1;height:22px;border-radius:5px}
+#importFile{display:none}
+@media (max-width:420px){#beatno{font-size:36px}#tempo{font-size:17px}.srow .mini{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="pulse">
+  <div id="beatno">–</div>
+  <div id="pinfo"><div id="tempo"></div><div id="beats"></div></div>
+  <button id="metro" class="primary">Metronome on</button>
+</div>
+
+<div id="chart"><div id="chartin"></div></div>
+
+<div id="editor" class="sheet" role="dialog" aria-label="Edit song">
+  <div class="sheethead">
+    <button id="edcancel">Cancel</button>
+    <h3 id="edtitle">Edit song</h3>
+    <button id="edsave" class="primary">Save</button>
+  </div>
+  <div id="edbody" class="sheetbody"></div>
+</div>
+
+<div id="themeSheet" class="sheet" role="dialog" aria-label="Colour theme">
+  <div class="sheethead">
+    <button id="themecancel">Cancel</button>
+    <h3>Colour theme</h3>
+    <button id="themesave" class="primary">Save</button>
+  </div>
+  <div id="themebody" class="sheetbody"></div>
+</div>
+
+<input type="file" id="importFile" accept="application/json,.json">
+
+<script>
+// ---------- Storage ----------
+// The setlist lives in this browser (localStorage) as you edit it, and is also exported to a file on demand.
+const KEY = "drumcharts.v1";
+const DEFAULT = {
+ name: "Friday Gig",
+ songs: [
+  {title:"Midnight Drive", artist:"Sample Band", feel:"Straight", bpm:140, ts:"4/4", notes:"Ride bell in choruses.", sections:[
+    {name:"Intro", bars:4, color:"#1e88e5", cue:"Hi-hat only. Enter bar 3.", lyr:"If you leave me…"},
+    {name:"Verse", bars:8, color:"#43a047", cue:"Half-time, kick on 1 and 3.", lyr:"Lyric cue line"},
+    {name:"Pre", bars:2, color:"#8e24aa", cue:"Snare roll build."},
+    {name:"Chorus", bars:8, color:"#e53935", cue:"Open hats. Crash bar 1.", lyr:"Chorus cue line"},
+    {name:"Verse 2", bars:8, color:"#43a047", cue:"Ghost notes on snare."},
+    {name:"Chorus", bars:8, color:"#e53935", cue:"Big, pulsing kick."},
+    {name:"Bridge", bars:4, color:"#fb8c00", cue:"Waltz. Rimshot on beat 3.", ts:"3/4", bpm:96},
+    {name:"Solo", bars:8, color:"#fdd835", cue:"Vamp A minor. Tom fill to cue."},
+    {name:"Outro", bars:4, color:"#1e88e5", cue:"Rit. last 2 bars. Hit on the and of 4."}
+  ]},
+  {title:"Brass Nights", artist:"Sample Band", feel:"Straight", bpm:132, ts:"4/4", notes:"Tempo drifts up in the second half. Keep the click.", sections:[
+    {name:"Verse", color:"#43a047", bars:8, cue:"Ghost notes on snare."},
+    {name:"Chorus", color:"#e53935", bars:8, cue:"Ride bell, sticks open."},
+    {name:"Interlude", color:"#8e24aa", bars:6, ts:"6/8", cue:"Shuffle pulse."},
+    {name:"Chorus", color:"#e53935", bars:8, bpm:138, cue:"Push to 138."},
+    {name:"End", color:"#1e88e5", bars:2, cue:"Big stop on bar 2."}
+  ]},
+  {title:"Slow Tide", artist:"Sample Band", feel:"Ballad", bpm:74, ts:"3/4", notes:"Brushes throughout. Dynamics over fills.", sections:[
+    {name:"Intro", color:"#1e88e5", bars:2, cue:"Brushes, quiet."},
+    {name:"Verse", color:"#43a047", bars:8, lyr:"Verse cue line"},
+    {name:"Chorus", color:"#e53935", bars:8, ts:"4/4", bpm:80, cue:"Sticks, bigger."},
+    {name:"Outro", color:"#1e88e5", bars:4, cue:"Fade with the snare."}
+  ]}
+ ],
+ theme: null
+};
+
+function valid(d){ return d && Array.isArray(d.songs) && d.songs.every(s => s && typeof s.title === "string" && Array.isArray(s.sections)); }
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ const d = JSON.parse(raw); if(valid(d)) return d; } }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+let SETLIST = load();
+function commit(msg){
+  try{ localStorage.setItem(KEY, JSON.stringify(SETLIST)); status(msg || "Saved in this browser."); }
+  catch(e){ status("Could not save in this browser. Use Export to keep a copy."); }
+}
+function status(t){ const el = document.getElementById("topstatus"); if(el) el.textContent = t; }
+
+function exportSetlist(){
+  const blob = new Blob([JSON.stringify(SETLIST, null, 1)], {type: "application/json"});
+  const d = new Date().toISOString().slice(0, 10);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `setlist-${d}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  status(`Exported setlist-${d}.json`);
+}
+function importSetlist(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!valid(d)) throw new Error("not a setlist file");
+      SETLIST = d;
+      if(!SETLIST.theme) SETLIST.theme = PRESETS[0];
+      setTheme(SETLIST.theme, false);
+      songIdx = 0; secIdx = 0;
+      commit("Imported " + SETLIST.songs.length + " songs.");
+      showSongNow(0);
+    }catch(e){ status("Import failed: " + e.message); }
+  };
+  r.readAsText(file);
+}
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const beatsOf = ts => parseInt(String(ts).split("/")[0], 10) || 4;
+let PALETTE = [["#e53935","Red"],["#1e88e5","Blue"],["#fdd835","Yellow"],["#43a047","Green"],["#fb8c00","Orange"],["#8e24aa","Purple"]];
+let songIdx = 0, secIdx = 0;
+const song = () => SETLIST.songs[songIdx];
+
+// ---------- Beat bar and metronome (visual) ----------
+// Each beat is timed from a fixed start point, so late callbacks never accumulate into drift.
+let timer = null, metroOn = false;
+function drawBeatBar(){
+  const s = song(), sec = s.sections[secIdx] || {}, ts = sec.ts || s.ts, bpm = sec.bpm || s.bpm, n = beatsOf(ts);
+  $("tempo").innerHTML = `${esc(bpm)} <small>BPM &middot; ${esc(ts)}</small>`;
+  $("beats").innerHTML = Array.from({length: n}, (_, k) => `<i class="${k === 0 ? "down" : ""}"></i>`).join("");
+}
+function flash(b){
+  const bar = $("pulse");
+  bar.classList.remove("hit", "down");
+  void bar.offsetWidth;
+  bar.classList.add(b === 0 ? "down" : "hit");
+  setTimeout(() => bar.classList.remove("hit", "down"), 120);
+  $("beatno").textContent = b + 1;
+  [...$("beats").children].forEach((el, k) => el.classList.toggle("on", k === b));
+}
+function stopBeats(){
+  clearTimeout(timer); timer = null; metroOn = false;
+  $("beatno").textContent = "\u2013";
+  [...$("beats").children].forEach(el => el.classList.remove("on"));
+  $("metro").textContent = "Metronome off";
+  $("metro").classList.remove("primary");
+}
+function runBeats(){
+  stopBeats();
+  const s = song(), sec = s.sections[secIdx] || {}, n = beatsOf(sec.ts || s.ts), ms = 60000 / (sec.bpm || s.bpm);
+  metroOn = true;
+  $("metro").textContent = "Metronome on";
+  $("metro").classList.add("primary");
+  const t0 = performance.now();
+  let k = 0;
+  const step = () => {
+    flash(k % n);
+    k++;
+    timer = setTimeout(step, Math.max(0, t0 + k * ms - performance.now()));
+  };
+  step();
+}
+
+// ---------- Songs and sections ----------
+let sliding = false;
+function showSong(i, dir){
+  const target = Math.max(0, Math.min(SETLIST.songs.length - 1, i));
+  const el = $("chartin");
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!dir || target === songIdx || sliding || !el.animate || still){ showSongNow(target); return; }
+  sliding = true;
+  const out = el.animate([{transform:"translateX(0)",opacity:1},{transform:`translateX(${-dir * 40}px)`,opacity:0}],{duration:160,easing:"ease-in",fill:"forwards"});
+  out.onfinish = () => {
+    out.cancel();
+    showSongNow(target);
+    const inn = el.animate([{transform:`translateX(${dir * 40}px)`,opacity:0},{transform:"translateX(0)",opacity:1}],{duration:220,easing:"ease-out"});
+    inn.onfinish = () => { sliding = false; };
+  };
+}
+function showSongNow(i){
+  songIdx = Math.max(0, Math.min(SETLIST.songs.length - 1, i));
+  secIdx = 0;
+  renderChart();
+  drawBeatBar();
+  $("chart").scrollTop = 0;
+  runBeats();
+}
+function renderChart(){
+  const s = song();
+  const total = s.sections.reduce((a, x) => a + (+x.bars || 0), 0);
+  let bar = 1;
+  const items = s.sections.map((sec, i) => {
+    const start = bar, end = bar + sec.bars - 1; bar = end + 1;
+    const ts = sec.ts || s.ts, bpm = sec.bpm || s.bpm;
+    const differs = (sec.ts && sec.ts !== s.ts) || (sec.bpm && sec.bpm !== s.bpm);
+    const alt = differs ? `<span class="alt">${esc(ts)} &middot; ${esc(bpm)} BPM</span>` : "";
+    const cues = [sec.cue ? `<div class="cue">${esc(sec.cue)}</div>` : "",
+                  sec.lyr ? `<div class="cue lyr">${esc(sec.lyr)}</div>` : ""].join("");
+    return `<li class="item" data-i="${i}">${cues}
+      <div class="line" style="background:${esc(sec.color)}" data-i="${i}">
+        <span class="n">${i + 1}</span>
+        <span class="name">${esc(sec.name)}</span>
+        <span class="meta">${sec.bars} bars<br>bars ${start}&ndash;${end}${alt ? "<br>" + alt : ""}</span>
+      </div></li>`;
+  }).join("");
+
+  $("chartin").innerHTML = `
+    <div class="toolbar">
+      <button data-act="edit" class="primary">Edit this song</button>
+      <button data-act="add">+ New song</button>
+      <button data-act="theme">Colour theme</button>
+      <button data-act="export">Export</button>
+      <button data-act="import">Import</button>
+      <span id="topstatus" class="status"></span>
+    </div>
+    <div class="songhead">
+      <div class="pos">Song ${songIdx + 1} of ${SETLIST.songs.length}</div>
+      <h2>${esc(s.title || "Untitled")}</h2>
+      <div class="sub">${esc(s.artist)} &middot; ${total} bars</div>
+    </div>
+    <div class="chips">
+      <span class="chip">Feel <b>${esc(s.feel)}</b></span>
+      <span class="chip">Tempo <b>${esc(s.bpm)}</b></span>
+      <span class="chip">Time <b>${esc(s.ts)}</b></span>
+    </div>
+    ${s.notes ? `<div class="songnote">${esc(s.notes)}</div>` : ""}
+    <ol class="list">${items || '<li class="hint">No sections yet. Tap Edit this song to add them.</li>'}</ol>`;
+  markSection(false);
+}
+function markSection(scroll){
+  document.querySelectorAll("#chartin li.item").forEach(li => {
+    const i = +li.dataset.i;
+    li.classList.toggle("now", i === secIdx);
+    li.classList.toggle("done", i < secIdx);
+  });
+  const cur = document.querySelector(`#chartin li.item[data-i="${secIdx}"]`);
+  if(cur && scroll) cur.scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+function moveSection(d){
+  const n = song().sections.length;
+  secIdx = Math.max(0, Math.min(n - 1, secIdx + d));
+  drawBeatBar();
+  if(metroOn) runBeats();
+  markSection(true);
+}
+function selectSection(i){
+  secIdx = i;
+  drawBeatBar();
+  if(metroOn) runBeats();
+  markSection(true);
+}
+
+// ---------- Editor ----------
+let editIdx = -1, draft = null;
+const blankSong = () => ({title:"", artist:"", feel:"", bpm:120, ts:"4/4", notes:"", sections:[]});
+function openEditor(idx){
+  editIdx = idx;
+  draft = idx < 0 ? blankSong() : JSON.parse(JSON.stringify(SETLIST.songs[idx]));
+  $("edtitle").textContent = idx < 0 ? "New song" : "Edit song";
+  renderEditor();
+  edMsg("");
+  $("editor").classList.add("open");
+}
+function closeEditor(){ $("editor").classList.remove("open"); }
+function colourFor(name, sections){
+  const hit = sections.find(x => x.name.toLowerCase() === name.toLowerCase());
+  return hit ? hit.color : PALETTE[sections.length % PALETTE.length][0];
+}
+function secRow(s, i){
+  const opts = PALETTE.map(([c, l]) => `<option value="${c}"${c === s.color ? " selected" : ""}>${l}</option>`).join("");
+  return `<div class="srow" data-row="${i}">
+    <div class="top">
+      <div class="name"><label style="margin-top:0">Section name</label><input data-f="name" value="${esc(s.name)}" placeholder="Verse"></div>
+      <div class="bars"><label style="margin-top:0">Bars</label><input data-f="bars" type="number" min="1" value="${esc(s.bars)}"></div>
+    </div>
+    <div class="mini">
+      <div><label>Colour</label><select data-f="color">${opts}</select></div>
+      <div><label>Time (if changes)</label><input data-f="ts" value="${esc(s.ts || "")}" placeholder="3/4"></div>
+      <div><label>BPM (if changes)</label><input data-f="bpm" type="number" value="${esc(s.bpm || "")}" placeholder="96"></div>
+    </div>
+    <label>Cue</label>
+    <textarea data-f="cue" rows="1">${esc(s.cue || "")}</textarea>
+    <label>Lyric cue</label>
+    <input data-f="lyr" value="${esc(s.lyr || "")}">
+    <div class="row-btns">
+      <button data-mv="-1">Move up</button>
+      <button data-mv="1">Move down</button>
+      <button data-del="1" class="danger">Delete section</button>
+    </div></div>`;
+}
+function renderEditor(){
+  const d = draft, existing = editIdx >= 0;
+  const tsOpts = ["4/4","3/4","6/8","2/4","5/4","7/8","12/8"];
+  $("edbody").innerHTML = `
+    <div class="sec-title" style="margin-top:0">Song</div>
+    <label>Title</label><input id="f-title" value="${esc(d.title)}" placeholder="Song title">
+    <label>Artist</label><input id="f-artist" value="${esc(d.artist)}">
+    <div class="grid2">
+      <div><label>Tempo (BPM)</label><input id="f-bpm" type="number" value="${esc(d.bpm)}"></div>
+      <div><label>Time signature</label><input id="f-ts" value="${esc(d.ts)}" list="tslist" placeholder="4/4"></div>
+    </div>
+    <datalist id="tslist">${tsOpts.map(t => `<option value="${t}">`).join("")}</datalist>
+    <label>Feel</label><input id="f-feel" value="${esc(d.feel)}" placeholder="Straight, ballad, shuffle">
+    <label>Song notes</label><textarea id="f-notes" rows="2">${esc(d.notes)}</textarea>
+
+    <div class="sec-title">Sections, in playing order</div>
+    <div id="secs">${d.sections.map(secRow).join("")}</div>
+    <button id="addsec">+ Add section</button>
+
+    <div class="sec-title">Quick add</div>
+    <label>One section per line: Name | bars | cue</label>
+    <textarea id="quick" rows="4" placeholder="Verse | 8 | half-time, kick on 1 and 3"></textarea>
+    <div class="row-btns"><button id="quickadd">Add lines</button></div>
+
+    ${existing ? `<div class="sec-title">Setlist</div>
+    <div class="row-btns">
+      <button id="mvsong" data-d="-1">Move song earlier</button>
+      <button id="mvsong2" data-d="1">Move song later</button>
+      <button id="delsong" class="danger">Delete song</button>
+    </div>` : ""}
+    <div class="err" id="edmsg"></div>`;
+}
+function readForm(){
+  const rows = [...document.querySelectorAll("#secs .srow")].map(r => {
+    const g = f => r.querySelector(`[data-f="${f}"]`).value;
+    const s = {name: g("name").trim(), bars: parseInt(g("bars"), 10), color: g("color")};
+    if(g("cue").trim()) s.cue = g("cue").trim();
+    if(g("lyr").trim()) s.lyr = g("lyr").trim();
+    if(g("ts").trim()) s.ts = g("ts").trim();
+    const bpm = parseInt(g("bpm"), 10); if(bpm) s.bpm = bpm;
+    return s;
+  });
+  return {
+    title: $("f-title").value.trim(), artist: $("f-artist").value.trim(),
+    feel: $("f-feel").value.trim(), bpm: parseInt($("f-bpm").value, 10), ts: $("f-ts").value.trim(),
+    notes: $("f-notes").value.trim(), sections: rows
+  };
+}
+function validate(d){
+  if(!d.title) return "Give the song a title.";
+  if(!(d.bpm > 0)) return "Tempo needs a BPM number.";
+  if(!/^\d+\/\d+$/.test(d.ts)) return "Time signature should look like 4/4.";
+  if(!d.sections.length) return "Add at least one section.";
+  for(const s of d.sections){
+    if(!s.name) return "Every section needs a name.";
+    if(!(s.bars >= 1)) return `${s.name}: bars must be 1 or more.`;
+    if(s.ts && !/^\d+\/\d+$/.test(s.ts)) return `${s.name}: time signature should look like 3/4.`;
+  }
+  return "";
+}
+function edMsg(t){ const el = $("edmsg"); if(el) el.textContent = t; }
+
+$("edbody").addEventListener("click", e => {
+  const t = e.target;
+  if(t.id === "addsec"){
+    draft = readForm();
+    draft.sections.push({name: "", color: PALETTE[draft.sections.length % PALETTE.length][0], bars: 8});
+    renderEditor(); return;
+  }
+  if(t.id === "quickadd"){
+    const lines = $("quick").value.split("\n").map(l => l.trim()).filter(Boolean);
+    if(!lines.length){ edMsg("Type one section per line first."); return; }
+    draft = readForm();
+    const bad = [];
+    for(const line of lines){
+      const parts = line.split("|").map(p => p.trim());
+      const name = parts[0], bars = parseInt(parts[1], 10), cue = parts.slice(2).join(" | ");
+      if(!name || !(bars >= 1)){ bad.push(line); continue; }
+      const sec = {name, bars, color: colourFor(name, draft.sections)};
+      if(cue) sec.cue = cue;
+      draft.sections.push(sec);
+    }
+    renderEditor();
+    edMsg(bad.length ? "Not added (needs Name | bars): " + bad.join("; ") : "");
+    return;
+  }
+  if(t.dataset.mv){
+    draft = readForm();
+    const row = +t.closest(".srow").dataset.row, to = row + +t.dataset.mv;
+    if(to < 0 || to >= draft.sections.length) return;
+    [draft.sections[row], draft.sections[to]] = [draft.sections[to], draft.sections[row]];
+    renderEditor(); return;
+  }
+  if(t.dataset.del){
+    draft = readForm();
+    draft.sections.splice(+t.closest(".srow").dataset.row, 1);
+    renderEditor(); return;
+  }
+  if(t.id === "mvsong" || t.id === "mvsong2"){
+    const to = editIdx + +t.dataset.d;
+    if(to < 0 || to >= SETLIST.songs.length) return;
+    [SETLIST.songs[editIdx], SETLIST.songs[to]] = [SETLIST.songs[to], SETLIST.songs[editIdx]];
+    editIdx = to; songIdx = to;
+    commit("Song order changed.");
+    edMsg("Moved. Press Save to keep the new order.");
+    return;
+  }
+  if(t.id === "delsong"){
+    if(!t.dataset.armed){ t.dataset.armed = "1"; t.textContent = "Tap again to delete"; return; }
+    SETLIST.songs.splice(editIdx, 1);
+    closeEditor();
+    if(!SETLIST.songs.length) SETLIST.songs.push(blankSong());
+    commit("Song deleted.");
+    showSongNow(Math.min(songIdx, SETLIST.songs.length - 1));
+  }
+});
+$("edcancel").onclick = closeEditor;
+$("edsave").onclick = () => {
+  const d = readForm();
+  const err = validate(d);
+  if(err){ edMsg(err); return; }
+  if(editIdx < 0){ SETLIST.songs.push(d); songIdx = SETLIST.songs.length - 1; }
+  else { SETLIST.songs[editIdx] = d; songIdx = editIdx; }
+  closeEditor();
+  commit("Saved in this browser.");
+  showSongNow(songIdx);
+};
+
+// ---------- Colour themes ----------
+function mix(a,b,u){const p=h=>[1,3,5].map(o=>parseInt(h.substr(o,2),16));const A=p(a),B=p(b);return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*u).toString(16).padStart(2,"0")).join("");}
+function sampleGrad(stops,n){return Array.from({length:n},(_,i)=>{const seg=(i/(n-1))*(stops.length-1),k=Math.min(stops.length-2,Math.floor(seg));return mix(stops[k],stops[k+1],seg-k);});}
+function gradCss(t){return `linear-gradient(90deg, ${(t.stops||t.sections).join(", ")})`;}
+function fillTheme(t){if(!t.sections)t.sections=sampleGrad(t.stops,6);if(!t.names)t.names=t.sections.map((_,i)=>"Tone "+(i+1));return t;}
+const PRESETS=[
+  fillTheme({id:"primary",name:"Primary",jp:"",sections:["#e53935","#1e88e5","#fdd835","#43a047","#fb8c00","#8e24aa"],names:["Red","Blue","Yellow","Green","Orange","Purple"],bg:"#0f1116",card:"#1a1d25",accent:"#e53935",hit:"#3a1212",down:"#5c1a1a"}),
+  fillTheme({id:"sakura",name:"Sakura",jp:"桜",stops:["#f7c6d0","#e8849c","#b5476a"],bg:"#171216",card:"#211a1f",accent:"#f0a3b5",hit:"#3d2230",down:"#5a2f42"}),
+  fillTheme({id:"asagi",name:"Asagi",jp:"浅葱",stops:["#a8dcd9","#33a6b8","#1d4f73"],bg:"#0e1417",card:"#17212a",accent:"#7fd1d8",hit:"#133a40",down:"#1b5058"}),
+  fillTheme({id:"matcha",name:"Matcha",jp:"抹茶",stops:["#d7e3a4","#8fb35a","#4e6e2c"],bg:"#11140e",card:"#1a1f16",accent:"#b5d17a",hit:"#2e3a1c",down:"#44552a"}),
+  fillTheme({id:"kohaku",name:"Kohaku",jp:"琥珀",stops:["#f3c27a","#d98a2b","#8a4a16"],bg:"#15110c",card:"#201a13",accent:"#e9a64a",hit:"#3d2c12",down:"#5a4016"}),
+  fillTheme({id:"ai",name:"Ai",jp:"藍",stops:["#7fa4c9","#2f4f7a","#17263d"],bg:"#0b0f15",card:"#141b26",accent:"#8fb3dd",hit:"#1d2e47",down:"#2a4262"})
+];
+function makeCustom(stops,bg,accent){return fillTheme({id:"custom",name:"Custom",jp:"",stops,bg,accent,card:mix(bg,"#ffffff",.06),hit:mix(bg,accent,.25),down:mix(bg,accent,.4)});}
+function withColours(t,changes){const n=Object.assign({},t,changes,{id:"custom",name:"Custom"});n.card=mix(n.bg,"#ffffff",.06);n.hit=mix(n.bg,n.accent,.25);n.down=mix(n.bg,n.accent,.4);return n;}
+function previewTheme(t){const r=document.documentElement.style;r.setProperty("--bg",t.bg);r.setProperty("--card",t.card);r.setProperty("--accent",t.accent);r.setProperty("--hit",t.hit);r.setProperty("--down",t.down);document.querySelector('meta[name="theme-color"]').content=t.bg;}
+function setTheme(t,recolour){
+  const oldP=PALETTE, newP=t.sections.map((c,i)=>[c,t.names[i]]);
+  if(recolour) SETLIST.songs.forEach(s=>s.sections.forEach(x=>{const i=oldP.findIndex(([c])=>c===x.color); if(i>=0) x.color=newP[i][0];}));
+  PALETTE=newP; SETLIST.theme=t; previewTheme(t);
+}
+let themeDraft=null, customStops=["#f7c6d0","#e8849c","#b5476a"];
+function updateThemePreview(){$("tprev").style.background=gradCss(themeDraft);$("tsws").innerHTML=themeDraft.sections.map((c,i)=>`<i title="${esc(themeDraft.names[i])}" style="background:${c}"></i>`).join("");}
+function renderTheme(){
+  const d=themeDraft, cs=d.stops||customStops;
+  $("themebody").innerHTML=`
+    <div class="presets">${PRESETS.map(p=>`<button class="preset${d.id===p.id?" on":""}" data-preset="${p.id}"><div class="strip" style="background:${gradCss(p)}"></div><div class="pname">${esc(p.name)}</div><div class="pjp">${esc(p.jp)}</div></button>`).join("")}</div>
+    <div class="sec-title">Custom</div>
+    <div class="grid3">
+      <div><label>Start</label><input type="color" data-c="0" value="${cs[0]}"></div>
+      <div><label>Middle</label><input type="color" data-c="1" value="${cs[1]}"></div>
+      <div><label>End</label><input type="color" data-c="2" value="${cs[2]}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Accent</label><input type="color" data-c="acc" value="${d.accent}"></div>
+      <div><label>Background</label><input type="color" data-c="bg" value="${d.bg}"></div>
+    </div>
+    <div class="sec-title">Preview</div>
+    <div class="strip" id="tprev" style="height:34px"></div>
+    <div class="sws" id="tsws"></div>
+    <div class="hint">Tap a preset to try it, then Save.</div>`;
+  updateThemePreview();
+}
+function openTheme(){
+  if(SETLIST.theme && SETLIST.theme.id==="custom" && SETLIST.theme.stops) customStops=SETLIST.theme.stops;
+  themeDraft=JSON.parse(JSON.stringify(SETLIST.theme||PRESETS[0]));
+  renderTheme();
+  $("themeSheet").classList.add("open");
+}
+function closeTheme(){ previewTheme(SETLIST.theme); $("themeSheet").classList.remove("open"); }
+$("themecancel").onclick = closeTheme;
+$("themesave").onclick = () => {
+  setTheme(themeDraft, true);
+  const k = secIdx;
+  showSongNow(songIdx);
+  secIdx = Math.min(k, song().sections.length - 1);
+  markSection(false);
+  drawBeatBar();
+  $("themeSheet").classList.remove("open");
+  commit("Theme saved.");
+};
+$("themebody").addEventListener("click", e => {
+  const b = e.target.closest("[data-preset]");
+  if(!b) return;
+  themeDraft = JSON.parse(JSON.stringify(PRESETS.find(p => p.id === b.dataset.preset)));
+  previewTheme(themeDraft);
+  renderTheme();
+});
+$("themebody").addEventListener("input", e => {
+  if(e.target.dataset.c === undefined) return;
+  const k = e.target.dataset.c, v = key => document.querySelector(`[data-c="${key}"]`).value;
+  if(k === "acc" || k === "bg"){
+    themeDraft = withColours(themeDraft, k === "acc" ? {accent: v("acc")} : {bg: v("bg")});
+  } else {
+    customStops = [v("0"), v("1"), v("2")];
+    themeDraft = makeCustom(customStops, themeDraft.bg, themeDraft.accent);
+  }
+  previewTheme(themeDraft);
+  updateThemePreview();
+});
+
+// ---------- Wiring ----------
+$("metro").onclick = () => metroOn ? stopBeats() : runBeats();
+$("importFile").addEventListener("change", e => { const f = e.target.files[0]; if(f) importSetlist(f); e.target.value = ""; });
+$("chartin").addEventListener("click", e => {
+  const act = e.target.closest("[data-act]");
+  if(act){
+    const a = act.dataset.act;
+    if(a === "edit") openEditor(songIdx);
+    if(a === "add") openEditor(-1);
+    if(a === "theme") { try{ openTheme(); }catch(err){ status("Theme error: " + err.message); } }
+    if(a === "export") exportSetlist();
+    if(a === "import") $("importFile").click();
+    return;
+  }
+  const line = e.target.closest(".line");
+  if(line) selectSection(+line.dataset.i);
+});
+const sheetOpen = () => $("editor").classList.contains("open") || $("themeSheet").classList.contains("open");
+addEventListener("keydown", e => {
+  if(sheetOpen()) return;
+  if(e.target.closest && e.target.closest("input,textarea,select")) return;
+  if(e.key === "ArrowDown" || e.key === "ArrowRight") e.shiftKey ? showSong(songIdx + 1, 1) : moveSection(1);
+  if(e.key === "ArrowUp" || e.key === "ArrowLeft") e.shiftKey ? showSong(songIdx - 1, -1) : moveSection(-1);
+});
+// Swipe anywhere: right = previous song, left = next song. Starts at the left edge are ignored (iOS Back gesture).
+let sx = null, sy = null;
+document.addEventListener("touchstart", e => {
+  const t = e.touches[0];
+  sx = t.clientX > 24 && !sheetOpen() ? t.clientX : null;
+  sy = t.clientY;
+}, {passive: true});
+document.addEventListener("touchend", e => {
+  if(sx === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - sx, dy = t.clientY - sy;
+  sx = null;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) showSong(songIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+}, {passive: true});
+
+// ---------- Start ----------
+SETLIST.songs.forEach(s => s.sections.forEach(x => { if(!PALETTE.some(([c]) => c === x.color)) x.color = PALETTE[0][0]; }));
+setTheme(SETLIST.theme || PRESETS[0], false);
+showSong(0);
+</script>
+</body></html>

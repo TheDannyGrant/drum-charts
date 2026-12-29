@@ -1,0 +1,9 @@
+{
+  "name": "Drum Charts",
+  "short_name": "Drum Charts",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1116",
+  "theme_color": "#0f1116"
+}
